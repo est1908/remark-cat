@@ -1,0 +1,10 @@
+/build/
+.DS_Store
+*.xcuserstate
+*.mp4
+*.mov
+*.m4a
+*.aiff
+*.srt
+*.zip
+*.pdf

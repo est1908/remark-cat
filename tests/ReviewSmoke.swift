@@ -1,0 +1,79 @@
+import AppKit
+import AVFoundation
+
+@main
+struct ReviewSmoke {
+    @MainActor static func main() async throws {
+        let home = URL(fileURLWithPath: CommandLine.arguments[1])
+        let folder = home.appendingPathComponent("fixture", isDirectory: true)
+        try FileManager.default.createDirectory(at: folder, withIntermediateDirectories: true)
+        let review = SavedReview(folder: folder, date: Date())
+        for name in ["mark-0001.png", "mark-0002.png", "mark-0003.png"] {
+            let canvas = CGContext(data: nil, width: 640, height: 360, bitsPerComponent: 8,
+                                   bytesPerRow: 0, space: CGColorSpaceCreateDeviceRGB(),
+                                   bitmapInfo: CGImageAlphaInfo.noneSkipLast.rawValue)!
+            canvas.setFillColor(CGColor(red: 0.7, green: 0.8, blue: 0.9, alpha: 1))
+            canvas.fill(CGRect(x: 0, y: 0, width: 640, height: 360))
+            let original = canvas.makeImage()!
+            let image: CGImage
+            if name == "mark-0002.png" {
+                let border = InkStroke(tool: .rectangle, points: [CGPoint(x: 0.25, y: 0.25), CGPoint(x: 0.75, y: 0.75)])
+                let line = InkStroke(tool: .pen, points: [CGPoint(x: 0.3, y: 0.5), CGPoint(x: 0.7, y: 0.5)])
+                image = renderAnnotation(frame: original, strokes: [border, line])!
+                let painted = NSBitmapImageRep(cgImage: image).colorAt(x: 320, y: 180)!.usingColorSpace(.deviceRGB)!
+                precondition(painted.redComponent > 0.9 && painted.blueComponent < 0.2)
+            } else { image = original }
+            try NSBitmapImageRep(cgImage: image).representation(using: .png, properties: [:])!
+                .write(to: folder.appendingPathComponent(name))
+        }
+        let recorded = AVMutableComposition()
+        let track = recorded.addMutableTrack(withMediaType: .audio, preferredTrackID: kCMPersistentTrackID_Invalid)!
+        var windows: [(Double, Double)] = []
+        var at = CMTime.zero
+        for name in ["inside-one", "outside", "inside-two"] {
+            let asset = AVURLAsset(url: home.appendingPathComponent(name + ".aiff"))
+            let duration = try await asset.load(.duration)
+            let input = try await asset.loadTracks(withMediaType: .audio).first!
+            try track.insertTimeRange(CMTimeRange(start: .zero, duration: duration), of: input, at: at)
+            windows.append((at.seconds, (at + duration).seconds))
+            at = at + duration
+        }
+        let staged = home.appendingPathComponent("mix.m4a")
+        try await AVAssetExportSession(asset: recorded, presetName: AVAssetExportPresetAppleM4A)!.export(to: staged, as: .m4a)
+        try FileManager.default.moveItem(at: staged, to: review.video)
+        let segments = [
+            ReviewSegment(start: windows[0].0, end: windows[0].1,
+                          shots: [ReviewShot(at: windows[0].0, file: "mark-0001.png"),
+                                  ReviewShot(at: windows[0].1, file: "mark-0002.png")]),
+            ReviewSegment(start: windows[2].0, end: windows[2].1,
+                          shots: [ReviewShot(at: windows[2].0, file: "mark-0003.png")]),
+        ]
+        try writeSegments(segments, in: folder)
+        let result = try await transcribeSegments(segments, in: folder)
+        precondition(result.count == 2)
+        precondition(result[0].text.lowercased().contains("blue train"), result[0].text)
+        precondition(result[1].text.lowercased().contains("green frog"), result[1].text)
+        precondition(result.allSatisfy { !$0.text.lowercased().contains("banana") })
+        var draft = try ReviewDraft.load(review)
+        precondition(draft.actions.count == 2)
+        draft.actions[0].notes = "Исправить меню."
+        draft.actions[1].included = false
+        try draft.save(review)
+        let reloaded = try ReviewDraft.load(review)
+        precondition(reloaded == draft)
+        let pages = try await reviewedPages(draft, for: review)
+        precondition(pages.count == 1 && pages[0].extras.count == 1)
+        try await exportPackage(draft, pages: pages, to: home.appendingPathComponent("test.zip"))
+        try writeReviewedPDF(pages, date: review.date, to: home.appendingPathComponent("test.pdf"))
+
+        let emptyFolder = home.appendingPathComponent("no-segments")
+        try FileManager.default.createDirectory(at: emptyFolder, withIntermediateDirectories: true)
+        try writeSegments([], in: emptyFolder)
+        var empty = try ReviewDraft.load(SavedReview(folder: emptyFolder, date: Date()))
+        precondition(empty.actions.isEmpty)
+        empty.actions = draft.actions
+        let pending = empty.actions.filter { $0.included }
+        precondition(pending.count == 1)
+        print("Two marked intervals; intervening speech excluded; edit and two screenshots retained.")
+    }
+}
