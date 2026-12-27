@@ -1,6 +1,6 @@
 #!/bin/bash
 set -euo pipefail
-cd "$(dirname "$0")"
+cd "$(dirname "$0")/.."
 source_app="$PWD/build/RemarkCat.app"
 apps="$HOME/Applications"
 destination="$apps/RemarkCat.app"

@@ -1,6 +1,6 @@
 #!/bin/bash
 set -euo pipefail
-cd "$(dirname "$0")"
+cd "$(dirname "$0")/.."
 app="$PWD/build/RemarkCat.app"
 mkdir -p "$app/Contents/MacOS" "$app/Contents/Resources"
 cat >"$app/Contents/Info.plist" <<'PLIST'
@@ -18,8 +18,8 @@ cat >"$app/Contents/Info.plist" <<'PLIST'
 <key>NSMicrophoneUsageDescription</key><string>Record your spoken review when you start a recording.</string>
 </dict></plist>
 PLIST
-xcrun swiftc -target "$(uname -m)-apple-macosx15.0" -parse-as-library ProductReviewer.swift ReviewExport.swift ReviewMenu.swift ReviewEditor.swift ReviewSegments.swift ScreenshotAnnotation.swift ReviewNaming.swift -o "$app/Contents/MacOS/ProductReviewer"
-xcrun swift AppIcon.swift "$PWD/build/AppIcon.iconset"
+xcrun swiftc -target "$(uname -m)-apple-macosx15.0" -parse-as-library src/ProductReviewer.swift src/ReviewExport.swift src/ReviewMenu.swift src/ReviewEditor.swift src/ReviewSegments.swift src/ScreenshotAnnotation.swift src/ReviewNaming.swift -o "$app/Contents/MacOS/ProductReviewer"
+xcrun swift src/AppIcon.swift "$PWD/build/AppIcon.iconset"
 iconutil -c icns "$PWD/build/AppIcon.iconset" -o "$app/Contents/Resources/AppIcon.icns"
 codesign --force --sign - "$app"
 codesign --verify "$app"

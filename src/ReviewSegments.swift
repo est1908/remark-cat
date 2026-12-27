@@ -29,7 +29,7 @@ func transcribeSegments(_ segments: [ReviewSegment], in folder: URL) async throw
     guard let executable = paths.first(where: {
         $0.hasPrefix("/") && FileManager.default.isExecutableFile(atPath: $0)
     }), FileManager.default.isReadableFile(atPath: model.path) else {
-        throw ReviewIssue.message("Local transcription is not installed. Run bash setup-transcription.sh from the project folder.")
+        throw ReviewIssue.message("Local transcription is not installed. Run bash scripts/setup-transcription.sh from the project folder.")
     }
     let asset = AVURLAsset(url: folder.appendingPathComponent("review.mp4"))
     let duration = try await asset.load(.duration).seconds
