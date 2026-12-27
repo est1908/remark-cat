@@ -17,11 +17,9 @@ Recordings stay on your device. Share a PDF or a ZIP with the prompt and selecte
 <img src="docs/recording.png" width="660" alt="Recording controls with Start remark">
 <img src="docs/recording-controls.png" width="660" alt="An open remark with screenshot and drawing controls">
 
-**Open a recent review, edit its remarks, and export.**
+**Recent reviews.**
 
 <img src="docs/recent.png" width="300" alt="Recent reviews with file sizes">
-<img src="docs/editor.png" width="550" alt="Two editable remarks, with controls to remove a remark or screenshot">
-<img src="docs/pdf.png" width="550" alt="An exported PDF with an annotated screenshot and a remark">
 
 </details>
 
