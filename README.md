@@ -2,6 +2,8 @@
 
 **Turn screen recordings into feedback your coding agent can act on.** Record your screen, talk through what needs fixing, and mark the moments that matter. RemarkCat turns those remarks into an editable brief with screenshots you can hand to a coding agent.
 
+![Record your screen and talk, review the remarks with screenshots, then hand the brief to an agent](docs/workflow.png)
+
 Recordings stay on your device. Share a PDF or a ZIP with the brief and selected screenshots, not the full video.
 
 ## Install
