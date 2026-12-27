@@ -1,12 +1,18 @@
 # RemarkCat
 
-**Turn screen recordings into feedback your coding agent can act on.** Record your screen, talk through what needs fixing, and mark the moments that matter. RemarkCat turns those remarks into an editable brief with screenshots you can hand to a coding agent.
+**Review the product, not the diff.**
 
-![Record your screen and talk, review the remarks with screenshots, then hand the brief to an agent](docs/workflow.png)
+RemarkCat is a product review tool for building with coding agents. Record your screen, talk through what needs fixing, and highlight it. Then hand your agent an editable brief with annotated screenshots, not a video it has to scrub through.
 
-Recordings stay on your device. Share a PDF or a ZIP with the brief and selected screenshots, not the full video.
+![Record, talk and highlight, then hand the brief to your agent](docs/workflow.png)
 
-<img src="docs/recording-controls.png" width="660" alt="RemarkCat recording controls before and during a remark, with screenshot and drawing tools">
+**Try the build → Record, talk & highlight → Hand off to your agent → Repeat ↻**
+
+When an agent writes the code, try the thing it built. See what feels off, show it exactly where, and test the next version. That's the loop.
+
+<img src="docs/recording-controls.png" width="660" alt="RemarkCat toolbar while recording a remark, with screenshot and drawing controls">
+
+Your recordings stay on your device. Share the brief as a PDF or as a ZIP with a prompt and selected screenshots.
 
 ## Install
 
