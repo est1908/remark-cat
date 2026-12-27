@@ -6,6 +6,8 @@
 
 Recordings stay on your device. Share a PDF or a ZIP with the brief and selected screenshots, not the full video.
 
+<img src="docs/recording-controls.png" width="660" alt="RemarkCat recording controls before and during a remark, with screenshot and drawing tools">
+
 ## Install
 
 Install [Homebrew](https://brew.sh/) and the Xcode command-line tools (`xcode-select --install`). Then, from this repo:
