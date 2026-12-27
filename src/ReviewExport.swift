@@ -142,7 +142,7 @@ func writeReviewedPDF(_ pages: [ReviewedPage], date: Date, to destination: URL) 
         pdf.fill(sheet)
         draw("PRODUCT REVIEW  /  \(date.formatted(date: .abbreviated, time: .shortened))",
              in: CGRect(x: 40, y: 554, width: 712, height: 20), size: 11, bold: true, color: tint)
-        draw("\(action.time)  ·  \(action.kind)  ·  \(actionIndex + 1)", in: CGRect(x: 40, y: 515, width: 712, height: 39),
+        draw("Remark \(actionIndex + 1)", in: CGRect(x: 40, y: 515, width: 712, height: 39),
              size: 24, bold: true, color: ink)
         let target = CGRect(x: 40, y: 116, width: 712, height: 383)
         pdf.setFillColor(CGColor(gray: 0.96, alpha: 1))
@@ -151,7 +151,7 @@ func writeReviewedPDF(_ pages: [ReviewedPage], date: Date, to destination: URL) 
             let fitted = AVMakeRect(aspectRatio: CGSize(width: image.width, height: image.height), insideRect: target)
             pdf.draw(image, in: fitted)
         } else {
-            draw("No screenshot is available for this timestamp.", in: CGRect(x: 55, y: 452, width: 680, height: 25),
+            draw("No screenshot in this remark.", in: CGRect(x: 55, y: 452, width: 680, height: 25),
                  size: 13, color: ink)
         }
         let notes = action.notes.trimmingCharacters(in: .whitespacesAndNewlines)
@@ -159,7 +159,8 @@ func writeReviewedPDF(_ pages: [ReviewedPage], date: Date, to destination: URL) 
             let excerpt = notes.count > 380 ? String(notes.prefix(377)) + "…" : notes
             draw(excerpt, in: CGRect(x: 40, y: 46, width: 712, height: 58), size: 12, color: ink)
         }
-        draw("\(offset + 1) / \(sheets.count)  ·  screenshot \(imageIndex + 1)/\(totalImages)", in: CGRect(x: 40, y: 21, width: 712, height: 16),
+        let footer = "\(offset + 1) / \(sheets.count)" + (image == nil ? "" : "  ·  screenshot \(imageIndex + 1)/\(totalImages)")
+        draw(footer, in: CGRect(x: 40, y: 21, width: 712, height: 16),
              size: 10, color: tint)
         pdf.endPDFPage()
     }

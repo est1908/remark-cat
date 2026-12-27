@@ -57,7 +57,12 @@ struct ReviewSmoke {
         var draft = try ReviewDraft.load(review)
         precondition(draft.actions.count == 2)
         draft.actions[0].notes = "Исправить меню."
-        draft.actions[1].included = false
+        var legacy = draft
+        legacy.actions[1].included = false
+        try legacy.save(review)
+        let migrated = try ReviewDraft.load(review)
+        precondition(migrated.actions.map(\.id) == [draft.actions[0].id])
+        draft.actions.remove(at: 1)
         try draft.save(review)
         let reloaded = try ReviewDraft.load(review)
         precondition(reloaded == draft)
@@ -72,8 +77,19 @@ struct ReviewSmoke {
         var empty = try ReviewDraft.load(SavedReview(folder: emptyFolder, date: Date()))
         precondition(empty.actions.isEmpty)
         empty.actions = draft.actions
-        let pending = empty.actions.filter { $0.included }
-        precondition(pending.count == 1)
-        print("Two marked intervals; intervening speech excluded; edit and two screenshots retained.")
+        precondition(empty.actions.count == 1)
+        var edited = draft
+        edited.actions[0].removeScreenshot("mark-0001.png")
+        precondition(edited.actions[0].screenshotFiles == ["mark-0002.png"])
+        let oneShot = try await reviewedPages(edited, for: review)
+        precondition(oneShot[0].image != nil && oneShot[0].extras.isEmpty)
+        edited.actions[0].removeScreenshot("mark-0002.png")
+        try edited.save(review)
+        let noShot = try await reviewedPages(ReviewDraft.load(review), for: review)
+        precondition(noShot.count == 1 && noShot[0].image == nil && noShot[0].extras.isEmpty)
+        try await exportPackage(edited, pages: noShot, to: home.appendingPathComponent("text-only.zip"))
+        precondition(FileManager.default.fileExists(atPath: folder.appendingPathComponent("mark-0002.png").path))
+        precondition(FileManager.default.fileExists(atPath: review.video.path))
+        print("Marked intervals, editable remarks, legacy exclusions, and screenshot deletion verified.")
     }
 }

@@ -12,3 +12,6 @@ xcrun swiftc -target "$(uname -m)-apple-macosx15.0" -parse-as-library \
 unzip -Z1 "$d/test.zip" | grep -Fx "Product Review/action-1-2.png"
 unzip -p "$d/test.zip" '*/PROMPT.md' | grep -q 'Исправить меню.'
 ! unzip -p "$d/test.zip" '*/PROMPT.md' | grep -Ei 'green frog|banana'
+
+unzip -p "$d/text-only.zip" '*/PROMPT.md' | grep -q 'Исправить меню.'
+! unzip -Z1 "$d/text-only.zip" | grep -E '\.png$'
