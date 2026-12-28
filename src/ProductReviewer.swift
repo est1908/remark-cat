@@ -184,10 +184,20 @@ final class Review: NSObject, ObservableObject, SCRecordingOutputDelegate, SCStr
                 if !title.isEmpty {
                     try? title.write(to: folder.appendingPathComponent("title.txt"), atomically: true, encoding: .utf8)
                 }
-                clear("Video and \(segments.count) remarks saved.")
+                finishSavingReview(in: folder, message: "Video and \(segments.count) remarks saved.")
             } catch {
-                clear("Video and remarks saved. " + error.localizedDescription)
+                finishSavingReview(in: folder, message: "Video and remarks saved. " + error.localizedDescription)
             }
+        }
+    }
+
+    private func finishSavingReview(in folder: URL, message: String) {
+        let date = (try? folder.resourceValues(forKeys: [.creationDateKey]).creationDate) ?? Date()
+        do {
+            let pdf = try localReviewPDF(for: SavedReview(folder: folder, date: date))
+            clear(message + (pdf == nil ? "" : " PDF ready."))
+        } catch {
+            clear(message + " PDF could not be saved: " + error.localizedDescription)
         }
     }
 
@@ -327,6 +337,7 @@ struct Controls: View {
 
 struct RecentReviewsPanel: View {
     @ObservedObject var review: Review
+    @State private var pdfMessage: String?
     let open: (SavedReview) -> Void
     let clear: () -> Void
     let close: () -> Void
@@ -349,28 +360,39 @@ struct RecentReviewsPanel: View {
                 ScrollView {
                     LazyVStack(spacing: 1) {
                         ForEach(entries) { entry in
-                            Button { open(entry) } label: {
-                                HStack(spacing: 12) {
-                                    Image(systemName: "doc.text").foregroundStyle(.teal)
-                                    VStack(alignment: .leading, spacing: 2) {
-                                        Text(entry.displayName).font(.body).lineLimit(1)
-                                        if entry.displayName != entry.title {
-                                            Text(entry.title).font(.caption).foregroundStyle(.secondary)
+                            HStack(spacing: 6) {
+                                Button { open(entry) } label: {
+                                    HStack(spacing: 12) {
+                                        Image(systemName: "doc.text").foregroundStyle(.teal)
+                                        VStack(alignment: .leading, spacing: 2) {
+                                            Text(entry.displayName).font(.body).lineLimit(1)
+                                            if entry.displayName != entry.title {
+                                                Text(entry.title).font(.caption).foregroundStyle(.secondary)
+                                            }
                                         }
+                                        Spacer(minLength: 8)
+                                        Text(reviewMB(entry.bytes)).font(.callout.monospacedDigit())
+                                            .foregroundStyle(.secondary).fixedSize()
                                     }
-                                    Spacer(minLength: 8)
-                                    Text(reviewMB(entry.bytes)).font(.callout.monospacedDigit())
-                                        .foregroundStyle(.secondary).fixedSize()
+                                    .padding(.vertical, 8)
+                                    .padding(.horizontal, 4)
+                                    .contentShape(Rectangle())
+                                }.buttonStyle(.plain)
+                                Menu("PDF") {
+                                    Button("Open PDF") { usePDF(entry, copy: false) }
+                                    Button("Copy local PDF link") { usePDF(entry, copy: true) }
                                 }
-                                .padding(.vertical, 8)
-                                .padding(.horizontal, 4)
-                                .contentShape(Rectangle())
-                            }.buttonStyle(.plain)
+                                .menuStyle(.borderlessButton)
+                                .fixedSize()
+                            }
                             Divider().opacity(0.50)
                         }
                     }.padding(.trailing, 4)
                 }
                 Divider()
+                if let pdfMessage {
+                    Text(pdfMessage).font(.caption).foregroundStyle(.secondary).lineLimit(2)
+                }
                 HStack {
                     Text("\(entries.count) reviews · \(reviewMB(entries.reduce(0) { $0 + $1.bytes }))")
                         .font(.caption).foregroundStyle(.secondary)
@@ -385,6 +407,26 @@ struct RecentReviewsPanel: View {
         .background(.regularMaterial, in: RoundedRectangle(cornerRadius: 15))
         .overlay(RoundedRectangle(cornerRadius: 15).strokeBorder(.white.opacity(0.20)))
     }
+
+    private func usePDF(_ entry: SavedReview, copy: Bool) {
+        do {
+            guard let url = try localReviewPDF(for: entry) else {
+                pdfMessage = "This review has no remarks to export."
+                return
+            }
+            if copy {
+                let clipboard = NSPasteboard.general
+                clipboard.clearContents()
+                clipboard.setString(url.absoluteString, forType: .string)
+                pdfMessage = "Copied a local link. It opens on this Mac."
+            } else {
+                pdfMessage = NSWorkspace.shared.open(url) ? nil : "Could not open the PDF."
+            }
+        } catch {
+            pdfMessage = error.localizedDescription
+        }
+    }
+
 }
 
 @main

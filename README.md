@@ -6,7 +6,7 @@ Remark Cat is a product review tool for building with coding agents. Record your
 
 ![Record, talk and highlight, hand off to your agent, then try the next build](docs/workflow.png)
 
-Recordings stay on your device. Share a PDF or a ZIP with the prompt and selected screenshots, not the full video.
+Recordings stay on your device. Preview a review’s PDF or copy its local link. You can also open the PDF from Recent without sharing the full video.
 
 <details>
 <summary>See Remark Cat in action</summary>
@@ -34,3 +34,5 @@ bash scripts/setup.sh
 Open the installed app. Setup downloads a speech model once (about 550 MiB). No account or API key required. To skip the model, add `--without-transcription`.
 
 \* Requires macOS 15 or later.
+
+[Changelog](docs/CHANGELOG.md)

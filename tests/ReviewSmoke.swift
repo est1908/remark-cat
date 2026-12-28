@@ -1,4 +1,5 @@
 import AppKit
+import PDFKit
 import AVFoundation
 
 @main
@@ -66,7 +67,7 @@ struct ReviewSmoke {
         try draft.save(review)
         let reloaded = try ReviewDraft.load(review)
         precondition(reloaded == draft)
-        let pages = try await reviewedPages(draft, for: review)
+        let pages = try reviewedPages(draft, for: review)
         precondition(pages.count == 1 && pages[0].extras.count == 1)
         try await exportPackage(draft, pages: pages, to: home.appendingPathComponent("test.zip"))
         try writeReviewedPDF(pages, date: review.date, to: home.appendingPathComponent("test.pdf"))
@@ -81,15 +82,32 @@ struct ReviewSmoke {
         var edited = draft
         edited.actions[0].removeScreenshot("mark-0001.png")
         precondition(edited.actions[0].screenshotFiles == ["mark-0002.png"])
-        let oneShot = try await reviewedPages(edited, for: review)
+        let oneShot = try reviewedPages(edited, for: review)
         precondition(oneShot[0].image != nil && oneShot[0].extras.isEmpty)
         edited.actions[0].removeScreenshot("mark-0002.png")
         try edited.save(review)
-        let noShot = try await reviewedPages(ReviewDraft.load(review), for: review)
+        let noShot = try reviewedPages(ReviewDraft.load(review), for: review)
         precondition(noShot.count == 1 && noShot[0].image == nil && noShot[0].extras.isEmpty)
         try await exportPackage(edited, pages: noShot, to: home.appendingPathComponent("text-only.zip"))
         precondition(FileManager.default.fileExists(atPath: folder.appendingPathComponent("mark-0002.png").path))
         precondition(FileManager.default.fileExists(atPath: review.video.path))
+        let firstPDF = try localReviewPDF(for: review)
+        precondition(firstPDF?.lastPathComponent == "review.pdf")
+        guard let firstPDF else { fatalError("Missing local PDF") }
+        let firstBytes = try Data(contentsOf: firstPDF)
+        let reused = try localReviewPDF(for: review)
+        let reusedBytes = try Data(contentsOf: firstPDF)
+        precondition(reused == firstPDF && reusedBytes == firstBytes)
+        edited.actions[0].notes = "Updated note after export."
+        try edited.save(review)
+        let refreshed = try localReviewPDF(for: review)
+        precondition(refreshed == firstPDF)
+        precondition(PDFDocument(url: firstPDF)?.string?.contains("Updated note after export.") == true)
+        edited.actions.removeAll()
+        try edited.save(review)
+        let removed = try localReviewPDF(for: review)
+        precondition(removed == nil && !FileManager.default.fileExists(atPath: firstPDF.path))
+        print("Stable local PDF, refresh, and empty-review handling verified.")
         print("Marked intervals, editable remarks, legacy exclusions, and screenshot deletion verified.")
     }
 }

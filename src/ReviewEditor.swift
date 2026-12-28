@@ -2,7 +2,6 @@ import AppKit
 import AVFoundation
 import PDFKit
 import SwiftUI
-import UniformTypeIdentifiers
 
 struct ReviewAction: Identifiable, Codable, Equatable {
     var id = UUID()
@@ -80,7 +79,7 @@ struct ReviewedPage {
 }
 
 @MainActor
-func reviewedPages(_ draft: ReviewDraft, for review: SavedReview) async throws -> [ReviewedPage] {
+func reviewedPages(_ draft: ReviewDraft, for review: SavedReview) throws -> [ReviewedPage] {
     guard !draft.actions.isEmpty else { throw ReviewIssue.message("There are no remarks to export.") }
     return draft.actions.map { action in
         let images = action.screenshotFiles.compactMap { name -> CGImage? in
@@ -89,6 +88,32 @@ func reviewedPages(_ draft: ReviewDraft, for review: SavedReview) async throws -
         }
         return ReviewedPage(action: action, image: images.first, extras: Array(images.dropFirst()))
     }
+}
+
+/// Returns the stable local PDF, rebuilding older exports only when their source changes.
+@MainActor
+func localReviewPDF(for review: SavedReview) throws -> URL? {
+    let destination = review.folder.appendingPathComponent("review.pdf")
+    let draft = try ReviewDraft.load(review)
+    if draft.actions.isEmpty {
+        if FileManager.default.fileExists(atPath: destination.path) {
+            try FileManager.default.removeItem(at: destination)
+        }
+        return nil
+    }
+    func modified(_ url: URL) -> Date? {
+        try? url.resourceValues(forKeys: [.contentModificationDateKey]).contentModificationDate
+    }
+    let inputs = ["draft.json", "segments.json", "review.md", "transcript.srt"]
+        + draft.actions.flatMap(\.screenshotFiles)
+    let latestInput = inputs
+        .compactMap { modified(review.folder.appendingPathComponent($0)) }.max() ?? review.date
+    if let exported = modified(destination), exported >= latestInput,
+       PDFDocument(url: destination)?.pageCount ?? 0 > 0 {
+        return destination
+    }
+    try writeReviewedPDF(reviewedPages(draft, for: review), date: review.date, to: destination)
+    return destination
 }
 
 func makePrompt(context: String, pages: [ReviewedPage]) -> String {
@@ -146,9 +171,7 @@ func exportPackage(_ draft: ReviewDraft, pages: [ReviewedPage], to destination: 
 struct ReviewEditor: View {
     let review: SavedReview
     @State var draft: ReviewDraft
-    @State private var busy = false
     @State private var message: String?
-    @State private var package: URL?
     @State private var preview: URL?
     @State private var showingPreview = false
 
@@ -218,23 +241,27 @@ struct ReviewEditor: View {
             }
             HStack {
                 Spacer()
-                if busy { ProgressView().controlSize(.small) }
-                Button("Preview PDF") { Task { await export(.preview) } }
-                Button("Export PDF") { Task { await export(.pdf) } }
-                Button("Export as Prompt") { Task { await export(.package) } }
-                    .buttonStyle(.borderedProminent)
-            }.disabled(busy || draft.actions.isEmpty)
-            if let package {
-                ShareLink("Share package…", item: package)
-            }
+                Button("Preview PDF") { usePDF(copy: false) }
+                Button("Copy PDF link") { usePDF(copy: true) }
+                    .help("Copy a local link to this review’s PDF")
+            }.disabled(draft.actions.isEmpty)
             if let message { Text(message).font(.caption).foregroundStyle(.secondary) }
         }
         .padding(20)
         .frame(minWidth: 685, idealWidth: 750, minHeight: 480, idealHeight: 590)
         .onChange(of: draft) { _, value in
-            package = nil
             do { try value.save(review) }
             catch { message = "Draft could not be saved: " + error.localizedDescription }
+        }
+        .task(id: draft) {
+            do {
+                try await Task.sleep(for: .milliseconds(450))
+                try Task.checkCancellation()
+                _ = try localReviewPDF(for: review)
+            } catch is CancellationError {
+            } catch {
+                message = "Local PDF could not be updated: " + error.localizedDescription
+            }
         }
         .sheet(isPresented: $showingPreview) {
             if let preview {
@@ -246,42 +273,25 @@ struct ReviewEditor: View {
         }
     }
 
-    private enum Export { case preview, pdf, package }
-
-    @MainActor private func export(_ kind: Export) async {
-        guard !busy else { return }
-        busy = true
+    private func usePDF(copy: Bool) {
         message = nil
-        defer { busy = false }
         do {
-            let snapshot = draft
-            let pages = try await reviewedPages(snapshot, for: review)
-            let destination: URL
-            if kind == .preview {
-                destination = FileManager.default.temporaryDirectory
-                    .appendingPathComponent("product-review-preview-\(UUID().uuidString).pdf")
+            guard let pdf = try localReviewPDF(for: review) else { return }
+            if copy {
+                let clipboard = NSPasteboard.general
+                clipboard.clearContents()
+                if clipboard.setString(pdf.absoluteString, forType: .string) {
+                    message = "Copied a local link. It opens on this Mac."
+                } else {
+                    message = "Could not copy the PDF link."
+                }
             } else {
-                let panel = NSSavePanel()
-                panel.allowedContentTypes = [kind == .package ? .zip : .pdf]
-                panel.directoryURL = review.folder
-                panel.nameFieldStringValue = kind == .package ? "Product Review.zip" : "Product Review.pdf"
-                guard await panel.begin() == .OK, let url = panel.url else { return }
-                destination = url
-            }
-            if kind == .package {
-                try await exportPackage(snapshot, pages: pages, to: destination)
-                package = destination
-                message = "Saved \(destination.lastPathComponent)."
-            } else {
-                try writeReviewedPDF(pages, date: review.date, to: destination)
-                if kind == .preview {
-                    if let previous = preview { try? FileManager.default.removeItem(at: previous) }
-                    preview = destination
-                    showingPreview = true
-                } else { message = "Saved \(destination.lastPathComponent)." }
+                preview = pdf
+                showingPreview = true
             }
         } catch { message = error.localizedDescription }
     }
+
 }
 
 struct ReviewPDFView: NSViewRepresentable {
