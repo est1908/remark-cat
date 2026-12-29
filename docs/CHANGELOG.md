@@ -4,6 +4,7 @@
 
 - The **PDF** menu in Recent Reviews lists **Send Agent Message** first by default. Choose **Open PDF** in Settings to put it first instead. Both actions and the local PDF link remain in the same menu.
 - The message window opens in front of Recent Reviews. Edit the recipient, project, and message and click **Send** to hand the PDF to Apple Mail without opening a second window. Configure From and To in Settings.
+- After Mail accepts a message, the composer closes automatically and Recent Reviews shows a short confirmation. If Mail does not confirm, the composer stays open.
 - Store the message defaults locally. The menu-bar cat still shows or hides the recording controls in one click.
 
 ## 2026-12-28

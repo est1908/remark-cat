@@ -9,6 +9,7 @@ final class Review: NSObject, ObservableObject, SCRecordingOutputDelegate, SCStr
     @Published var state = "Ready"
     @Published var detail = "Record the whole screen and add remarks as you go."
     @Published var folder: URL?
+    @Published var showsAgentSentToast = false
     @Published private(set) var segments: [ReviewSegment] = []
     @Published private(set) var activeSegment: ReviewSegment?
     private var stream: SCStream?
@@ -414,6 +415,22 @@ struct RecentReviewsPanel: View {
         .frame(width: Self.size.width, height: Self.size.height)
         .background(.regularMaterial, in: RoundedRectangle(cornerRadius: 15))
         .overlay(RoundedRectangle(cornerRadius: 15).strokeBorder(.white.opacity(0.20)))
+        .overlay(alignment: .bottom) {
+            if review.showsAgentSentToast {
+                Label("Sent to agent", systemImage: "checkmark.circle.fill")
+                    .font(.callout.weight(.semibold))
+                    .symbolRenderingMode(.hierarchical)
+                    .padding(.horizontal, 14).padding(.vertical, 8)
+                    .foregroundStyle(.primary)
+                    .background(.regularMaterial, in: Capsule())
+                    .overlay(Capsule().strokeBorder(.teal.opacity(0.40)))
+                    .shadow(color: .black.opacity(0.18), radius: 8, y: 3)
+                    .padding(.bottom, 46)
+                    .transition(.opacity)
+                    .allowsHitTesting(false)
+            }
+        }
+        .animation(.easeInOut(duration: 0.18), value: review.showsAgentSentToast)
     }
 
     private func usePDF(_ entry: SavedReview, copy: Bool) {

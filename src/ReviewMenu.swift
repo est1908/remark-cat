@@ -17,6 +17,7 @@ final class ReviewMenu: NSObject, NSApplicationDelegate {
     private var recentWindow: NSPanel?
     private var annotationWindow: NSWindow?
     private var agentMessageWindow: NSWindow?
+    private var agentToastTask: Task<Void, Never>?
     private var settingsWindow: NSWindow?
     private var editorWindows: [URL: NSWindow] = [:]
 
@@ -214,6 +215,8 @@ final class ReviewMenu: NSObject, NSApplicationDelegate {
             agentMessageWindow?.close()
             let composer = AgentMessageComposer(reviewName: entry.displayName, pdf: pdf) { [weak self] in
                 self?.agentMessageWindow?.close()
+            } didSend: { [weak self] in
+                self?.agentMessageDidSend()
             }
             let window = messageWindow(title: "Send Agent Message", content: composer)
             agentMessageWindow = window
@@ -223,6 +226,18 @@ final class ReviewMenu: NSObject, NSApplicationDelegate {
             NSApp.activate()
         } catch {
             NSAlert(error: error).runModal()
+        }
+    }
+
+    private func agentMessageDidSend() {
+        agentMessageWindow?.close()
+        agentMessageWindow = nil
+        if recentWindow?.isVisible != true { toggleRecent() }
+        agentToastTask?.cancel()
+        review.showsAgentSentToast = true
+        agentToastTask = Task { [weak self] in
+            do { try await Task.sleep(for: .seconds(3)) } catch { return }
+            self?.review.showsAgentSentToast = false
         }
     }
 

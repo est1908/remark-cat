@@ -61,18 +61,20 @@ struct AgentMessageComposer: View {
     let reviewName: String
     let pdf: URL
     let close: () -> Void
+    let didSend: () -> Void
     @AppStorage(AgentMessageDefaults.senderKey) private var sender = ""
     @State private var recipient: String
     @State private var project: String
     @State private var prompt: String
     @State private var error: String?
     @State private var isSending = false
-    @State private var queued = false
 
-    init(reviewName: String, pdf: URL, defaults: UserDefaults = .standard, close: @escaping () -> Void) {
+    init(reviewName: String, pdf: URL, defaults: UserDefaults = .standard,
+         close: @escaping () -> Void, didSend: @escaping () -> Void) {
         self.reviewName = reviewName
         self.pdf = pdf
         self.close = close
+        self.didSend = didSend
         _recipient = State(initialValue: defaults.string(forKey: AgentMessageDefaults.recipientKey) ?? "")
         _project = State(initialValue: defaults.string(forKey: AgentMessageDefaults.projectKey) ?? AgentMessageDefaults.project)
         _prompt = State(initialValue: defaults.string(forKey: AgentMessageDefaults.promptKey) ?? AgentMessageDefaults.prompt)
@@ -90,16 +92,12 @@ struct AgentMessageComposer: View {
             Label(pdf.lastPathComponent, systemImage: "doc.text").font(.callout)
             if let error { Text(error).font(.caption).foregroundStyle(.red) }
             HStack {
-                Text(queued ? "Submitted to Mail for delivery." : "Sends this PDF from the address above.")
+                Text("Sends this PDF from the address above.")
                     .font(.caption).foregroundStyle(.secondary)
                 Spacer()
-                if queued {
-                    Button("Done", action: close).keyboardShortcut(.defaultAction)
-                } else {
-                    Button("Cancel", action: close).keyboardShortcut(.cancelAction).disabled(isSending)
-                    Button(isSending ? "Sending…" : "Send", action: send).keyboardShortcut(.defaultAction)
-                        .disabled(isSending || !validAddress(address) || !validAddress(fromAddress) || projectName.isEmpty || prompt.trimmingCharacters(in: .whitespacesAndNewlines).isEmpty)
-                }
+                Button("Cancel", action: close).keyboardShortcut(.cancelAction).disabled(isSending)
+                Button(isSending ? "Sending…" : "Send", action: send).keyboardShortcut(.defaultAction)
+                    .disabled(isSending || !validAddress(address) || !validAddress(fromAddress) || projectName.isEmpty || prompt.trimmingCharacters(in: .whitespacesAndNewlines).isEmpty)
             }
         }
         .padding(20)
@@ -116,7 +114,7 @@ struct AgentMessageComposer: View {
     }
 
     private func send() {
-        guard !isSending, !queued else { return }
+        guard !isSending else { return }
         guard FileManager.default.isReadableFile(atPath: pdf.path) else {
             error = "The PDF is no longer available. Reopen this review and try again."
             return
@@ -150,7 +148,7 @@ struct AgentMessageComposer: View {
             case 2401:
                 error = "Add the From address to Apple Mail or choose an enabled account in RemarkCat Settings."
             default:
-                if failure == nil && result.booleanValue { queued = true }
+                if failure == nil && result.booleanValue { didSend() }
                 else { error = "Mail did not confirm sending. Check Outbox or Sent before trying again." }
             }
         }
