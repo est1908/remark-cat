@@ -2,7 +2,7 @@
 
 ## 2026-12-29
 
-- Recent Reviews opens **Send Agent Message** in one click by default. Switch the primary action to **Open PDF** in Settings; both actions and the local PDF link remain available.
+- The **PDF** menu in Recent Reviews lists **Send Agent Message** first by default. Choose **Open PDF** in Settings to put it first instead. Both actions and the local PDF link remain in the same menu.
 - Edit the recipient, project, and message, then open a Mail draft with the review PDF attached. Remark Cat does not send the email.
 - Store the message defaults locally. The menu-bar cat still shows or hides the recording controls in one click.
 

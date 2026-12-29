@@ -343,7 +343,7 @@ struct RecentReviewsPanel: View {
     let sendAgentMessage: (SavedReview) -> Void
     let clear: () -> Void
     let close: () -> Void
-    static let size = CGSize(width: 430, height: 320)
+    static let size = CGSize(width: 380, height: 320)
 
     var body: some View {
         let pending = review.state == "Ready" ? nil : review.folder
@@ -380,20 +380,12 @@ struct RecentReviewsPanel: View {
                                     .padding(.horizontal, 4)
                                     .contentShape(Rectangle())
                                 }.buttonStyle(.plain)
-                                Button(primaryAction.title) {
-                                    switch primaryAction {
-                                    case .sendAgentMessage: sendAgentMessage(entry)
-                                    case .openPDF: usePDF(entry, copy: false)
-                                    }
-                                }
-                                    .buttonStyle(.borderedProminent)
-                                    .tint(.teal)
-                                    .controlSize(.small)
-                                    .fixedSize()
                                 Menu("PDF") {
                                     if primaryAction == .sendAgentMessage {
+                                        Button("Send Agent Message…") { sendAgentMessage(entry) }
                                         Button("Open PDF") { usePDF(entry, copy: false) }
                                     } else {
+                                        Button("Open PDF") { usePDF(entry, copy: false) }
                                         Button("Send Agent Message…") { sendAgentMessage(entry) }
                                     }
                                     Button("Copy local PDF link") { usePDF(entry, copy: true) }
