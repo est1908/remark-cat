@@ -16,6 +16,8 @@ final class ReviewMenu: NSObject, NSApplicationDelegate {
     private var mainWindow: NSPanel?
     private var recentWindow: NSPanel?
     private var annotationWindow: NSWindow?
+    private var agentMessageWindow: NSWindow?
+    private var settingsWindow: NSWindow?
     private var editorWindows: [URL: NSWindow] = [:]
 
     func applicationDidFinishLaunching(_ notification: Notification) {
@@ -23,6 +25,7 @@ final class ReviewMenu: NSObject, NSApplicationDelegate {
         let application = NSMenuItem()
         menu.addItem(application)
         let commands = NSMenu()
+        commands.addItem(withTitle: "Settings…", action: #selector(showSettings), keyEquivalent: ",").target = self
         commands.addItem(withTitle: "Quit RemarkCat", action: #selector(NSApplication.terminate(_:)), keyEquivalent: "q")
         application.submenu = commands
         NSApp.mainMenu = menu
@@ -88,6 +91,7 @@ final class ReviewMenu: NSObject, NSApplicationDelegate {
             window = previous
         } else {
             let view = RecentReviewsPanel(review: review, open: { [weak self] in self?.openReview($0) },
+                                          sendAgentMessage: { [weak self] in self?.showAgentMessage($0) },
                                           clear: { [weak self] in self?.clearReviews() },
                                           close: { [weak self] in self?.recentWindow?.orderOut(nil) })
             window = NSPanel(contentViewController: NSHostingController(rootView: view))
@@ -189,6 +193,44 @@ final class ReviewMenu: NSObject, NSApplicationDelegate {
             let alert = NSAlert(error: error)
             alert.runModal()
         }
+    }
+
+    @objc private func showSettings() {
+        if settingsWindow == nil {
+            settingsWindow = messageWindow(title: "Remark Cat Settings", content: AgentMessageSettings())
+        }
+        settingsWindow?.makeKeyAndOrderFront(nil)
+        NSApp.activate()
+    }
+
+    private func showAgentMessage(_ entry: SavedReview) {
+        do {
+            guard let pdf = try localReviewPDF(for: entry) else {
+                let alert = NSAlert()
+                alert.messageText = "This review has no remarks to export."
+                alert.runModal()
+                return
+            }
+            agentMessageWindow?.close()
+            let composer = AgentMessageComposer(reviewName: entry.displayName, pdf: pdf) { [weak self] in
+                self?.agentMessageWindow?.close()
+            }
+            let window = messageWindow(title: "Send Agent Message", content: composer)
+            agentMessageWindow = window
+            window.makeKeyAndOrderFront(nil)
+            NSApp.activate()
+        } catch {
+            NSAlert(error: error).runModal()
+        }
+    }
+
+    private func messageWindow<Content: View>(title: String, content: Content) -> NSWindow {
+        let window = NSWindow(contentViewController: NSHostingController(rootView: content))
+        window.title = title
+        window.styleMask = [.titled, .closable]
+        window.isReleasedWhenClosed = false
+        window.center()
+        return window
     }
 
     func install() {

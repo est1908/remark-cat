@@ -8,6 +8,8 @@ Remark Cat is a product review tool for building with coding agents. Record your
 
 Recordings stay on your device. Preview a review’s PDF or copy its local link. You can also open the PDF from Recent without sharing the full video.
 
+To hand off a review, choose **Send Agent Message** next to the review in Recent. Edit the recipient, project, and message, then open a Mail draft with the PDF attached. Remark Cat never sends the email itself. Change the primary Recent Reviews action and message defaults from **RemarkCat → Settings** (⌘,). Click the menu-bar cat to show or hide the recording controls.
+
 <details>
 <summary>See Remark Cat in action</summary>
 

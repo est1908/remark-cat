@@ -18,7 +18,7 @@ cat >"$app/Contents/Info.plist" <<'PLIST'
 <key>NSMicrophoneUsageDescription</key><string>Record your spoken review when you start a recording.</string>
 </dict></plist>
 PLIST
-xcrun swiftc -target "$(uname -m)-apple-macosx15.0" -parse-as-library src/ProductReviewer.swift src/ReviewExport.swift src/ReviewMenu.swift src/ReviewEditor.swift src/ReviewSegments.swift src/ScreenshotAnnotation.swift src/ReviewNaming.swift -o "$app/Contents/MacOS/ProductReviewer"
+xcrun swiftc -target "$(uname -m)-apple-macosx15.0" -parse-as-library src/ProductReviewer.swift src/ReviewExport.swift src/ReviewMenu.swift src/ReviewEditor.swift src/ReviewSegments.swift src/ScreenshotAnnotation.swift src/ReviewNaming.swift src/AgentMessage.swift -o "$app/Contents/MacOS/ProductReviewer"
 xcrun swift src/AppIcon.swift "$PWD/build/AppIcon.iconset"
 iconutil -c icns "$PWD/build/AppIcon.iconset" -o "$app/Contents/Resources/AppIcon.icns"
 codesign --force --sign - "$app"
