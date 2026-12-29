@@ -217,6 +217,8 @@ final class ReviewMenu: NSObject, NSApplicationDelegate {
             }
             let window = messageWindow(title: "Send Agent Message", content: composer)
             agentMessageWindow = window
+            recentWindow?.orderOut(nil)
+            window.level = .floating
             window.makeKeyAndOrderFront(nil)
             NSApp.activate()
         } catch {
